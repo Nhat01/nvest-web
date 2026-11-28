@@ -1,0 +1,15 @@
+name: keep-alive
+
+# Render Free ngủ sau ~15 phút không có request, khiến request đầu tiên
+# (qua proxy /api của Vercel) có thể bị 504. Ping health mỗi 10 phút để giữ ấm.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend health
+        run: curl -fsS --max-time 90 --retry 2 --retry-delay 10 https://savings-platform-gk01.onrender.com/actuator/health

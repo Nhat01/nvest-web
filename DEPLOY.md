@@ -81,7 +81,8 @@ Render free sleep sau ~15 phút không có request. Request đầu tiên có th�
 
 Cách giảm:
 
-- Dùng UptimeRobot/Cron ping `https://savings-platform-gk01.onrender.com/actuator/health` mỗi 10–14 phút.
+- Repo đã có `.github/workflows/keep-alive.yml`, tự ping `/actuator/health` mỗi 10 phút (GitHub Actions miễn phí cho repo public). Có thể chạy tay ở tab **Actions → keep-alive → Run workflow**.
+- Hoặc dùng UptimeRobot ping cùng URL mỗi 10–14 phút.
 - Hoặc nâng Render lên gói trả phí.
 - Hoặc gọi thẳng backend từ trình duyệt bằng `NEXT_PUBLIC_API_URL` + CORS (cần sửa `src/lib/api.ts` và cấu hình CORS), đổi lại được bỏ giới hạn proxy của Vercel.
 
