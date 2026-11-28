@@ -1,9 +1,7 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { Busy, Chip, ErrorNote, TableSkeleton, btnDark, card, input, td, th } from "@/components/ui";
 import type { AdminProduct } from "@/lib/types";
@@ -12,13 +10,8 @@ const empty = { code: "", name: "", termDays: "", annualRatePercent: "", minAmou
 const num = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
 
 export default function AdminProducts() {
-  const { user } = useAuth();
-  const router = useRouter();
   const qc = useQueryClient();
-  const isAdmin = user?.role === "ADMIN";
-  useEffect(() => { if (user && !isAdmin) router.replace("/"); }, [user, isAdmin, router]);
-
-  const list = useQuery({ queryKey: ["admin-products"], enabled: isAdmin, queryFn: () => api<AdminProduct[]>("/api/admin/products") });
+  const list = useQuery({ queryKey: ["admin-products"], queryFn: () => api<AdminProduct[]>("/api/admin/products") });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin-products"] }); qc.invalidateQueries({ queryKey: ["products"] }); };
 
   const [form, setForm] = useState(empty);
@@ -40,7 +33,6 @@ export default function AdminProducts() {
     onSuccess: () => { setStopping(null); refresh(); },
   });
 
-  if (!isAdmin) return <p className="text-muted">Trang này chỉ dành cho quản trị viên.</p>;
   const fieldErr = create.error instanceof ApiError ? create.error.fields ?? {} : {};
   const f = (name: keyof typeof empty, label: string, hint?: string) => (
     <label className="block text-[13px] text-muted">{label}
@@ -50,7 +42,7 @@ export default function AdminProducts() {
 
   return (
     <div className="space-y-5">
-      <h1 className="flex items-center gap-3 text-2xl font-semibold">Quản lý sản phẩm <Chip>Quản trị viên</Chip></h1>
+      <h2 className="text-[17px] font-semibold">Sản phẩm tiết kiệm</h2>
       <div className="flex flex-col items-start gap-5 lg:flex-row">
         <section className={`${card} w-full flex-1 overflow-x-auto`}>
           {list.isPending && <TableSkeleton rows={4} />}

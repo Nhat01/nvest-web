@@ -4,7 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, tokenStore } from "./api";
 import type { TokenResponse, UserProfile } from "./types";
 
-interface AuthState { user: UserProfile | null; ready: boolean; login(email: string, password: string): Promise<void>; logout(): void }
+interface AuthState {
+  user: UserProfile | null; ready: boolean;
+  login(email: string, password: string): Promise<void>;
+  /** allDevices: thu hồi mọi refresh token của user, không chỉ phiên hiện tại. */
+  logout(allDevices?: boolean): void;
+}
 const Ctx = createContext<AuthState>(null!);
 export const useAuth = () => useContext(Ctx);
 
@@ -17,9 +22,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearSession = useCallback(() => { tokenStore.clear(); setUser(null); qc.clear(); }, [qc]);
 
   /** Người dùng chủ động đăng xuất: thu hồi refresh token ở server (R74), không chờ kết quả, rồi xóa phiên. */
-  const logout = useCallback(() => {
+  const logout = useCallback((allDevices = false) => {
     const refreshToken = tokenStore.getRefresh();
-    if (refreshToken) api("/api/auth/logout", { method: "POST", body: { refreshToken } }).catch(() => {});
+    if (refreshToken) api("/api/auth/logout", { method: "POST", body: { refreshToken, allDevices } }).catch(() => {});
     clearSession();
   }, [clearSession]);
 

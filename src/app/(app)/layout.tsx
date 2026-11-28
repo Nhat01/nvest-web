@@ -14,8 +14,13 @@ const nav = [
   ["/wallet", "Ví", "M3 6h18v13H3zM16 12h5"],
   ["/payments", "Nạp và rút", "M7 4v14m0 0l-3-3m3 3l3-3M17 20V6m0 0l-3 3m3-3l3 3"],
 ] as const;
-const adminItem = ["/admin/products", "Quản trị", "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"] as const;
-const crumbs: Record<string, string> = { "/": "Tổng quan", "/savings": "Tiết kiệm", "/savings/new": "Tiết kiệm / Mở gói mới", "/wallet": "Ví", "/payments": "Nạp và rút", "/notifications": "Thông báo", "/admin/products": "Quản trị / Sản phẩm" };
+const adminItem = ["/admin/dashboard", "Quản trị", "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"] as const;
+const crumbs: Record<string, string> = {
+  "/": "Tổng quan", "/savings": "Tiết kiệm", "/savings/new": "Tiết kiệm / Mở gói mới", "/wallet": "Ví",
+  "/payments": "Nạp và rút", "/notifications": "Thông báo",
+  "/admin/dashboard": "Quản trị / Tổng quan", "/admin/users": "Quản trị / Người dùng",
+  "/admin/audit": "Quản trị / Nhật ký", "/admin/products": "Quản trị / Sản phẩm",
+};
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, ready, logout } = useAuth();
@@ -24,7 +29,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (ready && !user) router.replace("/login"); }, [ready, user, router]);
   if (!ready || !user) return <div className="grid min-h-screen place-items-center" role="status" aria-label="Đang tải"><Spinner className="size-6 text-grow" /></div>;
   const items = user.role === "ADMIN" ? [...nav, adminItem] : nav;
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const active = (href: string) =>
+    href === "/" ? path === "/" : href === "/admin/dashboard" ? path.startsWith("/admin") : path.startsWith(href);
   const initials = user.fullName.split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase();
 
   return (
@@ -47,7 +53,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="mt-auto flex items-center gap-2.5 px-3">
           <div className="grid size-9 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{initials}</div>
           <div className="text-[13px] leading-snug"><b className="font-semibold">{user.fullName}</b><br />
-            <button onClick={() => { logout(); router.replace("/login"); }} className="text-muted underline">Đăng xuất</button></div>
+            <button onClick={() => { logout(); router.replace("/login"); }} className="text-muted underline">Đăng xuất</button>
+            <br /><button onClick={() => { logout(true); router.replace("/login"); }} className="text-muted underline">Mọi thiết bị</button></div>
         </div>
       </aside>
       <main id="main" className="flex-1 space-y-5 p-4 pb-24 md:p-8">

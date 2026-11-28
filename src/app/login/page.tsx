@@ -49,6 +49,9 @@ export default function LoginPage() {
         <label className="block text-sm">Mật khẩu
           <input name="password" type="password" required autoComplete="current-password" className="mt-1 w-full rounded-md border border-line px-3 py-2" />
         </label>
+        <div className="-mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="text-grow underline">Quên mật khẩu?</Link>
+        </div>
         {error && <p role="alert" className="text-sm text-danger">{error}{blocked && ` Thử lại sau ${blockedFor} giây.`}</p>}
         {unverifiedEmail && (
           <div role="alert" className="space-y-3 rounded-lg bg-sunbg p-3 text-sm text-[#5b3f00]">

@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, newIdempotencyKey } from "@/lib/api";
 import { addDays, estimateInterest, formatDate, formatVnd, todayVn } from "@/lib/format";
 import { optionLabel } from "@/lib/labels";
 import { Busy, Row, TableSkeleton, btnDark, card, input } from "@/components/ui";
-import type { Balance, MaturityOption, Product, SavingsAccount } from "@/lib/types";
+import type { Balance, MaturityOption, Product, SavingsAccount, SavingsSimulation } from "@/lib/types";
 
 export default function NewSavings() {
   const router = useRouter();
@@ -17,7 +17,22 @@ export default function NewSavings() {
   const [code, setCode] = useState("");
   const [amount, setAmount] = useState(0);
   const [option, setOption] = useState<MaturityOption>("PAYOUT_ALL");
+  const start = todayVn();
   const product = products.data?.find((p) => p.code === code);
+  // Hoãn 300ms để không gọi mô phỏng theo từng phím gõ.
+  const [debouncedAmount, setDebouncedAmount] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedAmount(amount), 300);
+    return () => clearTimeout(t);
+  }, [amount]);
+  const canSimulate = !!product && amount > 0 && amount >= product.minAmount && amount <= product.maxAmount;
+  // Số liệu lãi lấy từ backend (R2, R8, R23) thay vì tự tính, để không lệch quy tắc nghiệp vụ.
+  const simulation = useQuery({
+    queryKey: ["simulation", "product", code, debouncedAmount, start],
+    enabled: canSimulate && debouncedAmount === amount,
+    queryFn: () => api<SavingsSimulation>(
+      `/api/savings/products/${code}/simulation?amount=${debouncedAmount}&startDate=${start}`),
+  });
   // Một key cho mỗi nội dung yêu cầu: gửi lại cùng nội dung dùng lại key (R38), đổi nội dung thì key mới.
   const key = useMemo(() => newIdempotencyKey(), [code, amount, option]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -28,8 +43,13 @@ export default function NewSavings() {
   const outOfRange = !!product && amount > 0 && (amount < product.minAmount || amount > product.maxAmount);
   const tooMuch = !!wallet.data && amount > wallet.data.available;
   const ok = !!product && amount > 0 && !outOfRange && !tooMuch && !open.isPending;
-  const interest = product && amount > 0 ? estimateInterest(amount, product.annualRatePercent, product.termDays) : 0;
-  const start = todayVn();
+  const sim = simulation.data;
+  // Fallback tức thì khi mô phỏng chưa về; số chính thức lấy từ backend.
+  const interest = sim?.maturityInterest
+    ?? (product && amount > 0 ? estimateInterest(amount, product.annualRatePercent, product.termDays) : 0);
+  const maturityDate = sim?.maturityDate ?? (product ? addDays(start, product.termDays) : null);
+  const payout = sim?.maturityPayout ?? amount + interest;
+  const demandRate = sim?.demandRatePercent ?? 0.5;
   const err = open.error instanceof ApiError ? open.error : null;
 
   return (
@@ -67,13 +87,16 @@ export default function NewSavings() {
           <Row label="Sản phẩm" value={product?.name ?? "Chưa chọn"} />
           <Row label="Lãi suất (chốt khi mở)" value={product ? `${product.annualRatePercent}%/năm` : "…"} />
           <Row label="Ngày bắt đầu" value={formatDate(start)} />
-          <Row label="Ngày đáo hạn" value={product ? formatDate(addDays(start, product.termDays)) : "…"} />
+          <Row label="Ngày đáo hạn" value={maturityDate ? formatDate(maturityDate) : "…"} />
           <Row label="Tiền gốc" value={formatVnd(amount)} />
           <Row label="Lãi dự kiến" value={formatVnd(interest)} />
-          <div className="flex justify-between border-t-2 border-ink pb-4 pt-3.5"><span>Nhận về khi đáo hạn</span><b className="num text-xl text-grow">{formatVnd(amount + interest)}</b></div>
+          {sim?.earlyWithdrawalAvailable && sim.earlyWithdrawalPayout != null && (
+            <Row label={`Nếu rút trước hạn (${demandRate}%/năm)`} value={formatVnd(sim.earlyWithdrawalPayout)} />
+          )}
+          <div className="flex justify-between border-t-2 border-ink pb-4 pt-3.5"><span>Nhận về khi đáo hạn</span><b className="num text-xl text-grow">{formatVnd(payout)}</b></div>
           {err && <p role="alert" className="mb-3 text-sm text-danger">{err.status === 422 ? "Số dư không đủ hoặc sản phẩm đã ngừng bán" : err.message}</p>}
           <button disabled={!ok} onClick={() => open.mutate()} className={`${btnDark} w-full !py-3`}><Busy on={open.isPending}>{open.isPending ? "Đang mở gói" : "Mở gói tiết kiệm"}</Busy></button>
-          <p className="mt-2.5 text-xs leading-relaxed text-muted">Rút trước hạn được hoàn đủ gốc, lãi chỉ tính 0,5%/năm cho số ngày đã gửi.</p>
+          <p className="mt-2.5 text-xs leading-relaxed text-muted">Rút trước hạn được hoàn đủ gốc, lãi chỉ tính {demandRate}%/năm cho số ngày đã gửi.</p>
         </aside>
       </div>
     </div>

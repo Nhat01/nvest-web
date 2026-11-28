@@ -11,4 +11,5 @@ Stack: Next.js 15 (App Router) + TypeScript, Tailwind v4, TanStack Query. Proxy 
 | 4 | Vitest (xong), mobile, skip link, error/loading (xong); Playwright e2e | Một phần |
 | 5 | Thông báo: chuông + trang /notifications (đã đọc lưu ở trình duyệt, chờ backend có read_at) | Xong |
 | 6 | Refresh token (single-flight, đa tab), logout gọi server; đăng ký chờ xác thực email; đăng nhập xử lý 403/429 | Xong |
-| 7 | Trang /verify-email, /forgot-password, /reset-password; sao kê dùng TransactionHistoryPage | Chưa làm |
+| 7 | Trang /verify-email, /forgot-password, /reset-password; sao kê dùng TransactionHistoryPage | Xong |
+| 8 | Đồng bộ backend: simulation, admin dashboard/users/audit, lọc + export CSV, đăng xuất mọi thiết bị | Xong |

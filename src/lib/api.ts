@@ -98,3 +98,46 @@ async function request<T>(path: string, opts: Options, retried: boolean): Promis
 }
 
 export const api = <T,>(path: string, opts: Options = {}): Promise<T> => request<T>(path, opts, false);
+
+export interface DownloadResult {
+  blob: Blob;
+  filename: string;
+  /** Backend cắt bớt khi vượt 10.000 dòng. */
+  truncated: boolean;
+  rows: number | null;
+}
+
+/** Tải file (CSV) có xác thực, dùng chung cơ chế refresh token với `api`. */
+async function requestDownload(path: string, retried: boolean): Promise<DownloadResult> {
+  const headers: Record<string, string> = {};
+  const token = tokenStore.get();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(path, { headers });
+  if (res.status === 401 && token) {
+    if (!retried) {
+      const outcome = await refreshTokens(token);
+      if (outcome === "ok") return requestDownload(path, true);
+      if (outcome === "rejected") endSession();
+    } else endSession();
+  }
+  if (!res.ok) {
+    const problem = await res.json().catch(() => ({}));
+    const retryAfter = Number(res.headers.get("Retry-After"));
+    throw new ApiError(res.status, problem.title ?? "Error", problem.detail ?? "Có lỗi xảy ra, thử lại sau",
+      problem.errors, problem.code, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
+  }
+
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const filename = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? "download.csv";
+  const rowsHeader = res.headers.get("X-Export-Rows");
+  const rows = rowsHeader && Number.isFinite(Number(rowsHeader)) ? Number(rowsHeader) : null;
+  return {
+    blob: await res.blob(),
+    filename,
+    truncated: res.headers.get("X-Export-Truncated") === "true",
+    rows,
+  };
+}
+
+export const download = (path: string): Promise<DownloadResult> => requestDownload(path, false);
