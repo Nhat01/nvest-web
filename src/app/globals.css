@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --color-paper: #f6f7f3;
+  --color-surface: #ffffff;
+  --color-ink: #12312e;
+  --color-muted: #5c6b68;
+  --color-line: #dce2dd;
+  --color-grow: #1f7a63;
+  --color-sun: #e3a02f;
+  --color-danger: #b4382f;
+  --color-wash: #e9ede9;
+  --color-sunbg: #fbeccb;
+  --color-okbg: #dff1ea;
+}
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-grow); outline-offset: 2px; }
+
+/* Tailwind v4 đặt cursor mặc định cho nút: khôi phục con trỏ tay cho mọi thứ bấm được */
+button:not(:disabled), [role="button"], [role="tab"], select, summary,
+label:has(input[type="radio"]), input[type="radio"], input[type="checkbox"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button, a { transition: background-color .15s, border-color .15s, color .15s, opacity .15s, transform .1s; }
+button:not(:disabled):active { transform: scale(.98); }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
