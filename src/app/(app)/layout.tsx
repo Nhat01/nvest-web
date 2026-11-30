@@ -6,68 +6,169 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { TopProgress } from "@/components/TopProgress";
 import { Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { LayoutDashboard, PiggyBank, Wallet, ArrowLeftRight, ShieldAlert, LogOut, User, Bell } from "lucide-react";
 
-const I = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={d} /></svg>;
+import { Logo } from "@/components/Logo";
+
 const nav = [
-  ["/", "Tổng quan", "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"],
-  ["/savings", "Tiết kiệm", "M4 18V9l8-5 8 5v9zM9 18v-5h6v5"],
-  ["/wallet", "Ví", "M3 6h18v13H3zM16 12h5"],
-  ["/payments", "Nạp và rút", "M7 4v14m0 0l-3-3m3 3l3-3M17 20V6m0 0l-3 3m3-3l3 3"],
+  ["/", "Tổng quan", LayoutDashboard],
+  ["/savings", "Tiết kiệm", PiggyBank],
+  ["/wallet", "Ví", Wallet],
+  ["/payments", "Nạp & Rút", ArrowLeftRight],
+  ["/profile", "Tài khoản", User],
 ] as const;
-const adminItem = ["/admin/dashboard", "Quản trị", "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"] as const;
+
+const adminItem = ["/admin/dashboard", "Quản trị", ShieldAlert] as const;
+
 const crumbs: Record<string, string> = {
-  "/": "Tổng quan", "/savings": "Tiết kiệm", "/savings/new": "Tiết kiệm / Mở gói mới", "/wallet": "Ví",
-  "/payments": "Nạp và rút", "/notifications": "Thông báo",
-  "/admin/dashboard": "Quản trị / Tổng quan", "/admin/users": "Quản trị / Người dùng",
-  "/admin/audit": "Quản trị / Nhật ký", "/admin/products": "Quản trị / Sản phẩm",
+  "/": "Tổng quan tài sản",
+  "/savings": "Danh mục tiết kiệm",
+  "/savings/new": "Mở gói tiết kiệm mới",
+  "/wallet": "Ví điện tử & Số dư",
+  "/payments": "Lịch sử Nạp & Rút tiền",
+  "/notifications": "Trung tâm thông báo",
+  "/profile": "Tài khoản & Bảo mật",
+  "/admin/dashboard": "Quản trị hệ thống",
+  "/admin/users": "Quản lý người dùng",
+  "/admin/audit": "Nhật ký kiểm toán",
+  "/admin/products": "Cấu hình gói tiết kiệm",
 };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, ready, logout } = useAuth();
   const router = useRouter();
   const path = usePathname();
-  useEffect(() => { if (ready && !user) router.replace("/login"); }, [ready, user, router]);
-  if (!ready || !user) return <div className="grid min-h-screen place-items-center" role="status" aria-label="Đang tải"><Spinner className="size-6 text-grow" /></div>;
+
+  useEffect(() => {
+    if (ready && !user) router.replace("/login");
+  }, [ready, user, router]);
+
+  if (!ready || !user) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-slate-50" role="status" aria-label="Đang tải">
+        <div className="flex flex-col items-center gap-3">
+          <Spinner className="size-8 text-primary" />
+          <p className="text-sm font-medium text-slate-500">Đang tải nền tảng NVest...</p>
+        </div>
+      </div>
+    );
+  }
+
   const items = user.role === "ADMIN" ? [...nav, adminItem] : nav;
   const active = (href: string) =>
     href === "/" ? path === "/" : href === "/admin/dashboard" ? path.startsWith("/admin") : path.startsWith(href);
   const initials = user.fullName.split(" ").slice(-2).map((w) => w[0]).join("").toUpperCase();
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1400px] flex-col md:flex-row">
+    <div className="mx-auto flex h-screen max-w-[1600px] flex-col md:flex-row bg-slate-50 text-slate-900 overflow-hidden">
       <TopProgress />
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-ink focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
-      <header className="flex items-center justify-between border-b border-line bg-surface px-5 py-3.5 md:hidden">
-        <strong className="text-xl">Nvest</strong>
-        <NotificationBell userId={user.id} />
-        <button onClick={() => { logout(); router.replace("/login"); }} className="flex items-center gap-2 text-sm text-muted">
-          <span className="grid size-8 place-items-center rounded-full bg-ink text-xs font-semibold text-white">{initials}</span>Đăng xuất</button>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Bỏ qua điều hướng</a>
+
+      {/* Mobile Header */}
+      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 shadow-xs md:hidden">
+        <Logo className="size-8" />
+        <div className="flex items-center gap-3">
+          <NotificationBell userId={user.id} />
+          <button
+            onClick={() => { logout(); router.replace("/login"); }}
+            className="flex items-center gap-2 rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+            title="Đăng xuất"
+          >
+            <LogOut className="size-5" />
+          </button>
+        </div>
       </header>
-      <aside className="hidden items-stretch gap-6 border-r border-line bg-surface p-5 md:flex md:w-60 md:flex-col">
-        <strong className="px-3 text-xl">Nvest</strong>
-        <nav className="flex flex-col gap-1" aria-label="Điều hướng chính">
-          {items.map(([href, label, d]) => (
-            <Link key={href} href={href} className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm ${active(href) ? "bg-wash font-semibold" : "text-muted hover:text-ink"}`}>{I(d)}{label}</Link>
-          ))}
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden border-r border-slate-200 bg-white p-6 md:flex md:w-64 md:flex-col shadow-xs">
+        <div className="px-2 py-1 mb-8">
+          <Logo className="h-9 w-auto" />
+        </div>
+
+        <nav className="flex flex-col gap-1.5" aria-label="Điều hướng chính">
+          {items.map(([href, label, Icon]) => {
+            const isActive = active(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all ${
+                  isActive
+                    ? "bg-primary text-white shadow-md shadow-primary/20 font-semibold"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <Icon className={`size-5 ${isActive ? "text-white" : "text-slate-500"}`} />
+                {label}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="mt-auto flex items-center gap-2.5 px-3">
-          <div className="grid size-9 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{initials}</div>
-          <div className="text-[13px] leading-snug"><b className="font-semibold">{user.fullName}</b><br />
-            <button onClick={() => { logout(); router.replace("/login"); }} className="text-muted underline">Đăng xuất</button>
-            <br /><button onClick={() => { logout(true); router.replace("/login"); }} className="text-muted underline">Mọi thiết bị</button></div>
+
+        <div className="mt-auto border-t border-slate-100 pt-5">
+          <div className="flex items-center gap-3 px-2 mb-3">
+            <div className="grid size-10 place-items-center rounded-full bg-slate-900 text-sm font-semibold text-white shadow-xs">
+              {initials}
+            </div>
+            <div className="overflow-hidden">
+              <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}</p>
+              <p className="truncate text-xs text-slate-500">{user.email}</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1 px-2">
+            <button
+              onClick={() => { logout(); router.replace("/login"); }}
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors text-left w-full"
+            >
+              <LogOut className="size-4" /> Đăng xuất phiên này
+            </button>
+            <button
+              onClick={() => { logout(true); router.replace("/login"); }}
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors text-left w-full"
+            >
+              <ShieldAlert className="size-4" /> Đăng xuất mọi thiết bị
+            </button>
+          </div>
         </div>
       </aside>
-      <main id="main" className="flex-1 space-y-5 p-4 pb-24 md:p-8">
-        <div className="flex items-center justify-between text-sm text-muted">
-          <span>{crumbs[path] ?? "Tiết kiệm / Chi tiết gói"}</span>
-          <span className="flex items-center gap-4"><NotificationBell userId={user.id} /><span>{new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" })}</span></span>
+
+      {/* Main Content Area */}
+      <main id="main" className="flex-1 space-y-6 p-4 pb-28 md:p-8 overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-slate-200/60 pb-4">
+          <div>
+            <p className="text-xs font-semibold text-primary uppercase tracking-wider mb-0.5">Trang chủ</p>
+            <h2 className="text-xl font-bold tracking-tight text-slate-900">{crumbs[path] ?? "Nền tảng tiết kiệm"}</h2>
+          </div>
+          <div className="hidden md:flex items-center gap-4">
+            <div className="flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3.5 py-1.5 shadow-xs text-xs font-medium text-slate-600">
+              <span>📅</span>
+              {new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" })}
+            </div>
+            <NotificationBell userId={user.id} />
+          </div>
         </div>
+
         {children}
       </main>
-      <nav aria-label="Điều hướng chính" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface px-2 pb-3 pt-2 md:hidden">
-        {items.map(([href, label, d]) => (
-          <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-0.5 text-[11px] ${active(href) ? "font-semibold text-ink" : "text-muted"}`}>{I(d)}{label}</Link>
-        ))}
+
+      {/* Mobile Bottom Navigation */}
+      <nav aria-label="Điều hướng di động" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 py-2 md:hidden shadow-lg">
+        {items.map(([href, label, Icon]) => {
+          const isActive = active(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive ? "page" : undefined}
+              className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
+                isActive ? "text-primary font-bold bg-primary/5" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              <Icon className={`size-5 ${isActive ? "text-primary" : "text-slate-500"}`} />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

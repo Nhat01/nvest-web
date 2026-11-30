@@ -1,21 +1,29 @@
 @import "tailwindcss";
 @theme {
-  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
-  --color-paper: #f6f7f3;
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-paper: #f8fafc;
   --color-surface: #ffffff;
-  --color-ink: #12312e;
-  --color-muted: #5c6b68;
-  --color-line: #dce2dd;
-  --color-grow: #1f7a63;
-  --color-sun: #e3a02f;
-  --color-danger: #b4382f;
-  --color-wash: #e9ede9;
-  --color-sunbg: #fbeccb;
-  --color-okbg: #dff1ea;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-grow: #10b981;
+  --color-sun: #f59e0b;
+  --color-danger: #ef4444;
+  --color-wash: #f1f5f9;
+  --color-sunbg: #fef3c7;
+  --color-okbg: #d1fae5;
 }
-body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
-.num { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid var(--color-grow); outline-offset: 2px; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* Custom Scrollbar for modern look */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
 /* Tailwind v4 đặt cursor mặc định cho nút: khôi phục con trỏ tay cho mọi thứ bấm được */
 button:not(:disabled), [role="button"], [role="tab"], select, summary,
